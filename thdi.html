@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تحدي الصور | نفيخه</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── Mosaic Puzzle ── */
+    .puzzle-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.2rem;
+    }
+    .puzzle-container {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 0 50px rgba(59,130,246,.35);
+      flex-shrink: 0;
+    }
+    .emoji-behind {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 180px;
+      line-height: 1;
+      background: linear-gradient(135deg, #1a1a3e, #0f2040);
+      user-select: none;
+    }
+    .tile-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      z-index: 2;
+    }
+    .tile {
+      transition: opacity .5s ease, transform .5s ease;
+      border: 1px solid rgba(0,0,0,.2);
+    }
+    .tile.removed {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Progress indicator */
+    .reveal-progress {
+      display: flex;
+      gap: 4px;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: 300px;
+    }
+    .rev-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.2);
+      transition: background .3s;
+    }
+    .rev-dot.done { background: var(--primary); border-color: var(--primary); }
+
+    /* Guess area */
+    .guess-area {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.5rem;
+    }
+
+    /* Challenge meta */
+    .challenge-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+    .challenge-num {
+      background: rgba(59,130,246,.2);
+      border: 1px solid rgba(59,130,246,.4);
+      border-radius: 8px;
+      padding: .3rem .9rem;
+      font-size: .85rem;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+    .pts-badge {
+      background: rgba(245,158,11,.2);
+      border: 1px solid rgba(245,158,11,.4);
+      border-radius: 8px;
+      padding: .3rem .9rem;
+      font-size: .85rem;
+      color: #fcd34d;
+      font-weight: 700;
+    }
+
+    /* Hint text */
+    .hint-text {
+      text-align: center;
+      font-size: .95rem;
+      color: var(--dim);
+      background: rgba(255,255,255,.04);
+      border-radius: 10px;
+      padding: .6rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Answer feedback */
+    .answer-feedback {
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: 800;
+      padding: .8rem;
+      border-radius: 12px;
+      margin-top: .8rem;
+      animation: feedbackPop .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes feedbackPop {
+      from { transform: scale(.7); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .feedback-correct { background: rgba(16,185,129,.2); border: 1px solid rgba(16,185,129,.4); color: #34d399; }
+    .feedback-wrong   { background: rgba(239,68,68,.2);  border: 1px solid rgba(239,68,68,.4);  color: #f87171; }
+
+    /* Total score header */
+    .total-score {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: .8rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+    .total-score .lbl { color: var(--dim); font-size: .9rem; }
+    .total-score .val { font-size: 1.8rem; font-weight: 900; color: var(--accent); }
+
+    /* Category hint color */
+    .cat-chip {
+      display: inline-block;
+      background: linear-gradient(135deg, rgba(168,85,247,.2), rgba(236,72,153,.2));
+      border: 1px solid rgba(168,85,247,.35);
+      border-radius: 50px;
+      padding: .2rem .9rem;
+      font-size: .85rem;
+      color: #c084fc;
+    }
+
+    @media (min-width: 680px) {
+      .puzzle-wrap { flex-direction: row; align-items: flex-start; justify-content: center; }
+      .guess-area { max-width: none; flex: 1; }
+    }
+  </style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="particles" id="particles"></div>
+<div class="toast" id="toast"></div>
+
+<div class="game-page">
+  <div class="game-header">
+    <a href="index.html" class="back-btn" onclick="sfx.click()">← الرئيسية</a>
+    <div class="game-title">🖼️ تحدي الصور</div>
+    <div class="total-score"><span class="lbl">نقاطك</span><span class="val" id="totalScore">0</span></div>
+  </div>
+
+  <!-- Puzzle Layout -->
+  <div class="puzzle-wrap" id="puzzleWrap">
+    <!-- Puzzle -->
+    <div>
+      <div class="puzzle-container" id="puzzleContainer">
+        <div class="emoji-behind" id="emojiBehind">🌍</div>
+        <div class="tile-grid" id="tileGrid"></div>
+      </div>
+      <div class="reveal-progress mt-2" id="revealProgress"></div>
+    </div>
+
+    <!-- Guess area -->
+    <div class="guess-area">
+      <div class="challenge-meta">
+        <span class="challenge-num">تحدي <span id="challengeNum">1</span> / <span id="challengeTotal">20</span></span>
+        <span class="pts-badge">النقاط المتاحة: <span id="ptsAvail">500</span></span>
+      </div>
+
+      <div class="hint-text" id="hintText">🔍 فئة: <span id="catChip" class="cat-chip">-</span></div>
+
+      <input class="input mt-2" id="guessInput" placeholder="اكتب تخمينك هنا..." oninput="clearFeedback()" onkeydown="if(event.key==='Enter') checkGuess()">
+      <div style="display:flex;gap:.6rem;margin-top:.7rem;flex-wrap:wrap">
+        <button class="btn btn-primary" style="flex:1" onclick="checkGuess()">✔ تحقق</button>
+        <button class="btn btn-ghost"   onclick="skipChallenge()">تخطي ←</button>
+      </div>
+      <div id="answerFeedback" class="hidden"></div>
+
+      <div class="divider"></div>
+      <button class="btn btn-ghost w-full" id="revealAnswerBtn" onclick="revealAnswer()" style="font-size:.9rem">👁 كشف الإجابة</button>
+    </div>
+  </div>
+
+  <!-- End screen -->
+  <div id="endScreen" class="panel hidden" style="max-width:500px;margin:3rem auto;text-align:center">
+    <div style="font-size:3.5rem">🏆</div>
+    <h2 style="font-size:1.8rem;font-weight:900;margin:.5rem 0">انتهت التحديات!</h2>
+    <p style="color:var(--dim);margin-bottom:1rem">لقد أنهيت جميع تحديات الصور</p>
+    <div style="font-size:3rem;font-weight:900;color:var(--accent);margin-bottom:1.5rem" id="finalScoreDisplay">0 نقطة</div>
+    <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="restartGame()">مرة أخرى 🔄</button>
+      <a href="index.html" class="btn btn-ghost">الرئيسية 🏠</a>
+    </div>
+  </div>
+</div>
+
+<script src="sounds.js"></script>
+<script>
+const CHALLENGES = [
+  { emoji:'🌍', answer:'كرة الأرض', aliases:['الأرض','كوكب الأرض','غلوب'], cat:'علوم وطبيعة', hint:'كوكبنا الأزرق' },
+  { emoji:'🦁', answer:'أسد',       aliases:['Lion'],     cat:'حيوانات', hint:'ملك الغابة' },
+  { emoji:'🚀', answer:'صاروخ',     aliases:['مركبة فضائية','سفينة فضائية'], cat:'تكنولوجيا', hint:'يطير إلى الفضاء' },
+  { emoji:'🍕', answer:'بيتزا',     aliases:['Pizza'],    cat:'أكل', hint:'طعام إيطالي مشهور' },
+  { emoji:'🎸', answer:'غيتار',     aliases:['جيتار'],    cat:'موسيقى', hint:'آلة موسيقية وترية' },
+  { emoji:'🏖️', answer:'شاطئ',     aliases:['بحر','ساحل'], cat:'أماكن', hint:'رمل وماء وشمس' },
+  { emoji:'🐘', answer:'فيل',       aliases:['Elephant'], cat:'حيوانات', hint:'أضخم حيوان بري' },
+  { emoji:'⛰️', answer:'جبل',       aliases:['تلة'],      cat:'طبيعة', hint:'قمة شاهقة' },
+  { emoji:'🦋', answer:'فراشة',     aliases:['Butterfly'], cat:'حشرات', hint:'تطير بأجنحة ملونة' },
+  { emoji:'🗼', answer:'برج إيفل', aliases:['Eiffel'],   cat:'معالم', hint:'معلم باريس الشهير' },
+  { emoji:'⚽', answer:'كرة قدم',   aliases:['كرة'],      cat:'رياضة', hint:'الرياضة الأكثر شعبية في العالم' },
+  { emoji:'🎂', answer:'كعكة عيد ميلاد', aliases:['تورتة','كيك'], cat:'حلويات', hint:'توضع عليها شموع' },
+  { emoji:'🐬', answer:'دولفين',    aliases:['دلفين','Dolphin'], cat:'حيوانات بحرية', hint:'الحيوان البحري الأذكى' },
+  { emoji:'🌺', answer:'زهرة',      aliases:['وردة','زهر'], cat:'نباتات', hint:'تتفتح في الربيع' },
+  { emoji:'🚗', answer:'سيارة',     aliases:['عربية','Car'], cat:'مواصلات', hint:'وسيلة نقل بأربع عجلات' },
+  { emoji:'🎭', answer:'مسرح',      aliases:['Theatre'],  cat:'فنون', hint:'مكان تُعرض فيه المسرحيات' },
+  { emoji:'🍦', answer:'آيس كريم', aliases:['جيلاتي','مثلجات'], cat:'حلويات', hint:'حلوى باردة' },
+  { emoji:'🌙', answer:'قمر',       aliases:['هلال'],      cat:'فضاء', hint:'يضيء الليل' },
+  { emoji:'🦅', answer:'نسر',       aliases:['عقاب','Eagle'], cat:'طيور', hint:'ملك الطيور' },
+  { emoji:'🏰', answer:'قلعة',      aliases:['حصن','castle'], cat:'أماكن', hint:'يسكنها الملوك والأمراء' },
+];
+
+// Shuffle
+const SHUFFLED = [...CHALLENGES].sort(() => Math.random() - .5);
+const TILE_COLORS = [
+  '#7c3aed','#2563eb','#0891b2','#059669','#d97706',
+  '#dc2626','#9333ea','#0284c7','#047857','#b45309',
+  '#4f46e5','#0369a1','#065f46','#92400e','#7e22ce',
+  '#1d4ed8','#0f766e','#854d0e','#6d28d9','#1e40af',
+  '#134e4a','#713f12','#5b21b6','#1e3a8a','#064e3b',
+  '#451a03','#3b0764','#172554','#022c22','#1c1917',
+  '#312e81','#0c4a6e','#14532d','#7c2d12','#4c1d95',
+  '#083344',
+];
+
+let challengeIndex = 0;
+let totalScore = 0;
+let tilesRemoved = 0;
+let totalTiles = 36;
+let revealInterval = null;
+let answered = false;
+let currentPts = 500;
+
+const PTS_LEVELS = [500, 450, 400, 350, 300, 250, 200, 150, 100, 50, 25, 10];
+
+window.onload = () => {
+  spawnParticles();
+  document.getElementById('challengeTotal').textContent = SHUFFLED.length;
+  loadChallenge(0);
+};
+
+function loadChallenge(idx) {
+  if (idx >= SHUFFLED.length) return showEndScreen();
+  answered = false;
+  tilesRemoved = 0;
+  currentPts = 500;
+  clearInterval(revealInterval);
+  const ch = SHUFFLED[idx];
+  document.getElementById('emojiBehind').textContent = ch.emoji;
+  document.getElementById('challengeNum').textContent = idx + 1;
+  document.getElementById('catChip').textContent = ch.cat;
+  document.getElementById('hintText').innerHTML = `🔍 فئة: <span class="cat-chip">${ch.cat}</span>`;
+  document.getElementById('guessInput').value = '';
+  document.getElementById('ptsAvail').textContent = 500;
+  const fb = document.getElementById('answerFeedback');
+  fb.className = 'hidden';
+  fb.textContent = '';
+  buildTileGrid();
+  buildProgressDots();
+  revealInterval = setInterval(() => revealTile(), 3000);
+}
+
+function buildTileGrid() {
+  const grid = document.getElementById('tileGrid');
+  grid.innerHTML = '';
+  TILE_COLORS.slice(0, totalTiles).forEach((col, i) => {
+    const t = document.createElement('div');
+    t.className = 'tile';
+    t.id = `tile-${i}`;
+    t.style.background = col;
+    grid.appendChild(t);
+  });
+}
+
+function buildProgressDots() {
+  const prog = document.getElementById('revealProgress');
+  prog.innerHTML = '';
+  for (let i = 0; i < totalTiles; i++) {
+    const d = document.createElement('div');
+    d.className = 'rev-dot';
+    d.id = `dot-${i}`;
+    prog.appendChild(d);
+  }
+}
+
+function revealTile() {
+  if (tilesRemoved >= totalTiles || answered) return;
+  const remaining = [];
+  for (let i = 0; i < totalTiles; i++) {
+    const t = document.getElementById(`tile-${i}`);
+    if (t && !t.classList.contains('removed')) remaining.push(i);
+  }
+  if (remaining.length === 0) { clearInterval(revealInterval); return; }
+  const pick = remaining[Math.floor(Math.random() * remaining.length)];
+  document.getElementById(`tile-${pick}`).classList.add('removed');
+  document.getElementById(`dot-${pick}`).classList.add('done');
+  tilesRemoved++;
+  currentPts = PTS_LEVELS[Math.min(tilesRemoved, PTS_LEVELS.length - 1)];
+  document.getElementById('ptsAvail').textContent = currentPts;
+  sfx.reveal();
+  if (tilesRemoved >= totalTiles) { clearInterval(revealInterval); }
+}
+
+function checkGuess() {
+  if (answered) return;
+  const val = document.getElementById('guessInput').value.trim();
+  if (!val) return showToast('اكتب تخمينك أولاً', 'error');
+  const ch = SHUFFLED[challengeIndex];
+  const correct = [ch.answer.toLowerCase(), ...ch.aliases.map(a => a.toLowerCase())].some(a => val.toLowerCase().includes(a) || a.includes(val.toLowerCase()));
+  if (correct) {
+    clearInterval(revealInterval);
+    answered = true;
+    totalScore += currentPts;
+    document.getElementById('totalScore').textContent = totalScore;
+    showFeedback(true, `🎉 صحيح! +${currentPts} نقطة`);
+    sfx.correct();
+    showToast(`✅ إجابة صحيحة! +${currentPts} نقطة`, 'success');
+    revealAllTiles();
+    setTimeout(() => nextChallenge(), 2200);
+  } else {
+    sfx.wrong();
+    showFeedback(false, '❌ خطأ، حاول مرة أخرى!');
+    document.getElementById('guessInput').value = '';
+    document.getElementById('guessInput').focus();
+  }
+}
+
+function revealAllTiles() {
+  for (let i = 0; i < totalTiles; i++) {
+    setTimeout(() => {
+      const t = document.getElementById(`tile-${i}`);
+      const d = document.getElementById(`dot-${i}`);
+      if (t) t.classList.add('removed');
+      if (d) d.classList.add('done');
+    }, i * 30);
+  }
+}
+
+function revealAnswer() {
+  clearInterval(revealInterval);
+  answered = true;
+  const ch = SHUFFLED[challengeIndex];
+  showFeedback(false, `الإجابة: ${ch.answer}`);
+  revealAllTiles();
+  sfx.gameOver();
+  setTimeout(() => nextChallenge(), 2500);
+}
+
+function skipChallenge() {
+  clearInterval(revealInterval);
+  sfx.click();
+  nextChallenge();
+}
+
+function nextChallenge() {
+  challengeIndex++;
+  if (challengeIndex >= SHUFFLED.length) return showEndScreen();
+  loadChallenge(challengeIndex);
+}
+
+function showFeedback(correct, msg) {
+  const fb = document.getElementById('answerFeedback');
+  fb.className = `answer-feedback ${correct ? 'feedback-correct' : 'feedback-wrong'}`;
+  fb.textContent = msg;
+}
+
+function clearFeedback() {
+  const fb = document.getElementById('answerFeedback');
+  if (fb.classList.contains('feedback-wrong')) {
+    fb.className = 'hidden';
+    fb.textContent = '';
+  }
+}
+
+function showEndScreen() {
+  document.getElementById('puzzleWrap').classList.add('hidden');
+  document.getElementById('endScreen').classList.remove('hidden');
+  document.getElementById('finalScoreDisplay').textContent = `${totalScore} نقطة`;
+  sfx.win();
+}
+
+function restartGame() {
+  SHUFFLED.sort(() => Math.random() - .5);
+  challengeIndex = 0;
+  totalScore = 0;
+  document.getElementById('totalScore').textContent = 0;
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('puzzleWrap').classList.remove('hidden');
+  loadChallenge(0);
+  sfx.start();
+}
+
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function spawnParticles() {
+  const c = document.getElementById('particles');
+  const cols = ['#3b82f6','#06b6d4','#a855f7','#ec4899','#f59e0b'];
+  for (let i = 0; i < 25; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const s = Math.random() * 7 + 3;
+    p.style.cssText = `width:${s}px;height:${s}px;background:${cols[i%cols.length]};left:${Math.random()*100}%;animation-duration:${Math.random()*18+10}s;animation-delay:${Math.random()*12}s;opacity:${Math.random()*.4+.1}`;
+    c.appendChild(p);
+  }
+}
+</script>
+</body>
+</html>

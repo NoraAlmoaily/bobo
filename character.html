@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خمن الشخصية | نفيخه</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── Character card ── */
+    .char-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .char-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(245,158,11,.12), transparent 70%);
+    }
+
+    /* Silhouette avatar */
+    .char-avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(168,85,247,.3), rgba(236,72,153,.3));
+      border: 3px solid rgba(168,85,247,.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      margin: 0 auto 1.2rem;
+      box-shadow: 0 0 30px rgba(168,85,247,.3);
+      animation: avatarGlow 3s ease-in-out infinite;
+    }
+    @keyframes avatarGlow {
+      0%,100% { box-shadow: 0 0 20px rgba(168,85,247,.3); }
+      50%      { box-shadow: 0 0 40px rgba(236,72,153,.5); }
+    }
+
+    /* Points display */
+    .pts-display {
+      display: inline-block;
+      font-size: 2.5rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--accent), #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: .3rem;
+    }
+    .pts-label { font-size: .85rem; color: var(--dim); }
+
+    /* Clue list */
+    .clues-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+      margin: 1.2rem 0;
+      text-align: right;
+    }
+    .clue-item {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px;
+      padding: .75rem 1rem;
+      font-size: .95rem;
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      animation: clueSlide .4s cubic-bezier(.34,1.56,.64,1) backwards;
+    }
+    @keyframes clueSlide {
+      from { transform: translateX(30px); opacity: 0; }
+      to   { transform: translateX(0); opacity: 1; }
+    }
+    .clue-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #ef4444);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .8rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .clue-lock {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.07);
+      border: 1px dashed rgba(255,255,255,.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .75rem;
+      flex-shrink: 0;
+      color: var(--dim);
+    }
+    .clue-text-dim { color: var(--dim); font-style: italic; }
+
+    /* Guess area */
+    .guess-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .guess-row .input { flex: 1; min-width: 180px; }
+
+    /* Answer reveal */
+    .answer-reveal {
+      background: linear-gradient(135deg, rgba(16,185,129,.2), rgba(5,150,105,.2));
+      border: 1px solid rgba(16,185,129,.4);
+      border-radius: 16px;
+      padding: 1.2rem;
+      text-align: center;
+      margin-top: 1rem;
+      animation: feedPop .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes feedPop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .answer-name { font-size: 1.6rem; font-weight: 900; color: #34d399; }
+
+    /* Score & progress */
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-bottom: 1rem;
+    }
+    .progress-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,.08);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: .4rem;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #ef4444);
+      border-radius: 10px;
+      transition: width .4s ease;
+    }
+  </style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="particles" id="particles"></div>
+<div class="toast" id="toast"></div>
+
+<div class="game-page">
+  <div class="game-header">
+    <a href="index.html" class="back-btn" onclick="sfx.click()">← الرئيسية</a>
+    <div class="game-title">🕵️ خمن الشخصية</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.55rem 1.2rem;text-align:center">
+      <div style="font-size:.75rem;color:var(--dim)">مجموع النقاط</div>
+      <div style="font-size:1.5rem;font-weight:900;color:var(--accent)" id="totalScore">0</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-row">
+    <span style="font-size:.9rem;color:var(--dim)">شخصية <span id="charIdx">1</span> من <span id="charTotal">15</span></span>
+    <span style="font-size:.9rem;color:var(--dim)">النقاط المتاحة: <span style="color:var(--accent);font-weight:800" id="ptsAvail">500</span></span>
+    <div class="progress-bar-wrap w-full">
+      <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Character Card -->
+  <div class="char-card" id="charCard">
+    <div class="char-avatar" id="charAvatar">🕵️</div>
+    <div class="pts-display" id="ptsDisplay">500</div>
+    <div class="pts-label">نقطة إذا أجبت الآن</div>
+
+    <ul class="clues-list" id="cluesList"></ul>
+
+    <div style="display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem">
+      <button class="btn btn-primary" id="nextClueBtn" onclick="showNextClue()">تلميح جديد 💡</button>
+      <button class="btn btn-ghost" onclick="skipCharacter()">تخطي ←</button>
+    </div>
+
+    <div class="guess-row">
+      <input class="input" id="guessInput" placeholder="اكتب اسم الشخصية..." onkeydown="if(event.key==='Enter') checkGuess()">
+      <button class="btn btn-success" onclick="checkGuess()">✓ تأكيد</button>
+    </div>
+
+    <div id="answerReveal" class="hidden"></div>
+  </div>
+
+  <!-- End screen -->
+  <div id="endScreen" class="panel hidden" style="max-width:480px;margin:3rem auto;text-align:center">
+    <div style="font-size:3.5rem">🏆</div>
+    <h2 style="font-size:1.8rem;font-weight:900;margin:.5rem 0">أنهيت جميع الشخصيات!</h2>
+    <p style="color:var(--dim);margin-bottom:1rem">هل أنت محقق حقيقي؟ 🔍</p>
+    <div style="font-size:3rem;font-weight:900;color:var(--accent);margin-bottom:1.5rem" id="finalScore">0 نقطة</div>
+    <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="restartGame()">العب مجدداً 🔄</button>
+      <a href="index.html" class="btn btn-ghost">الرئيسية 🏠</a>
+    </div>
+  </div>
+</div>
+
+<script src="sounds.js"></script>
+<script>
+const CHARACTERS = [
+  {
+    name: 'ميكي ماوس',
+    emoji: '🐭',
+    clues: [
+      'شخصية كرتونية خيالية شهيرة جداً',
+      'خلقها والت ديزني عام 1928م',
+      'أذناه دائريتان وكبيرتان جداً',
+      'يلبس قفازات بيضاء وسروال أحمر',
+      'صديقته تسمى ميني ماوس',
+    ]
+  },
+  {
+    name: 'ليونيل ميسي',
+    emoji: '⚽',
+    clues: [
+      'لاعب كرة قدم شهير عالمياً',
+      'جنسيته أرجنتينية',
+      'فاز بكأس العالم 2022 في قطر',
+      'لعب معظم مسيرته مع نادي برشلونة',
+      'فاز بجائزة الكرة الذهبية أكثر من 8 مرات',
+    ]
+  },
+  {
+    name: 'ماري كوري',
+    emoji: '🔬',
+    clues: [
+      'عالمة نسائية من بولندا',
+      'اشتهرت في مجال الفيزياء والكيمياء',
+      'أول امرأة تحصل على جائزة نوبل',
+      'اكتشفت عنصر البولونيوم والراديوم',
+      'فازت بجائزتي نوبل في الفيزياء والكيمياء',
+    ]
+  },
+  {
+    name: 'النمر الوردي',
+    emoji: '🐾',
+    clues: [
+      'شخصية كرتونية ظريفة',
+      'لونها وردي لامع',
+      'تعشق الهدوء والأناقة',
+      'ظهرت لأول مرة في أفلام سينمائية عام 1963م',
+      'شخصية تُعبّر عن نفسها دون كلام',
+    ]
+  },
+  {
+    name: 'محمد علي كلاي',
+    emoji: '🥊',
+    clues: [
+      'بطل عالمي أمريكي في رياضة مشهورة',
+      'يُعتبر الأعظم في تاريخ رياضته',
+      'وُلد عام 1942م وتوفي عام 2016م',
+      'اشتُهر بعبارة "أنا الأعظم"',
+      'بطل العالم في الملاكمة ثلاث مرات',
+    ]
+  },
+  {
+    name: 'أينشتاين',
+    emoji: '🧠',
+    clues: [
+      'عالم فيزياء شهير جداً',
+      'ألماني الأصل، هاجر إلى أمريكا',
+      'وضع نظرية النسبية الشهيرة',
+      'فاز بجائزة نوبل في الفيزياء عام 1921م',
+      'معادلته الأشهر هي: E = mc²',
+    ]
+  },
+  {
+    name: 'كريستيانو رونالدو',
+    emoji: '🏅',
+    clues: [
+      'لاعب كرة قدم برتغالي',
+      'يُعرف بالمثابرة والتدريب الشاق',
+      'سجّل أكثر من 800 هدف في مسيرته',
+      'لعب مع مانشستر يونايتد وريال مدريد ويوفنتوس',
+      'يلعب حالياً مع نادي النصر في السعودية',
+    ]
+  },
+  {
+    name: 'ستيف جوبز',
+    emoji: '💻',
+    clues: [
+      'رجل أعمال أمريكي ثروي',
+      'اشتُهر بتغيير صناعة التكنولوجيا',
+      'شارك في تأسيس شركة عملاقة في الثمانينيات',
+      'أطلق أول هاتف ذكي ثوري في التاريخ',
+      'مؤسس شركة أبل',
+    ]
+  },
+  {
+    name: 'إيلون ماسك',
+    emoji: '🚀',
+    clues: [
+      'رجل أعمال وملياردير معروف',
+      'يملك شركات تكنولوجيا متعددة',
+      'مهتم جداً بالسفر إلى المريخ',
+      'يملك شركة تسلا للسيارات الكهربائية',
+      'يملك شركة سبيس إكس وموقع X (تويتر سابقاً)',
+    ]
+  },
+  {
+    name: 'شخصية سبايدر مان',
+    emoji: '🕷️',
+    clues: [
+      'شخصية خارقة من عالم الكوميكس',
+      'قدرتها الرئيسية نسج الخيوط والتسلق على الجدران',
+      'يعيش في مدينة نيويورك',
+      'اسمه الحقيقي بيتر باركر',
+      'بطل من عالم مارفل الشهير',
+    ]
+  },
+  {
+    name: 'كينج فهد',
+    emoji: '👑',
+    clues: [
+      'ملك سعودي راحل',
+      'حكم المملكة العربية السعودية لسنوات طويلة',
+      'يحمل لقب خادم الحرمين الشريفين',
+      'أمر ببناء مكتبة شهيرة تحمل اسمه في الرياض',
+      'الملك فهد بن عبدالعزيز آل سعود',
+    ]
+  },
+  {
+    name: 'شرلوك هولمز',
+    emoji: '🔍',
+    clues: [
+      'شخصية خيالية أدبية شهيرة',
+      'محقق بريطاني خارق الذكاء',
+      'يسكن في شارع بيكر، لندن',
+      'صديقه الدكتور واطسون',
+      'خلقه الكاتب آرثر كونان دويل',
+    ]
+  },
+  {
+    name: 'أوبرا وينفري',
+    emoji: '🎤',
+    clues: [
+      'شخصية إعلامية أمريكية بارزة',
+      'اشتهرت ببرامج حوارية ناجحة جداً',
+      'ثروتها تقدر بمليارات الدولارات',
+      'أول أمريكية أفريقية تمتلك قناة تلفزيونية',
+      'مقدمة برنامج "عرض أوبرا وينفري" الشهير',
+    ]
+  },
+  {
+    name: 'محمد صلاح',
+    emoji: '⚡',
+    clues: [
+      'لاعب كرة قدم محبوب جداً',
+      'جنسيته مصرية',
+      'يُلقب بالفرعون وبالصاروخ المصري',
+      'يلعب مع نادي ليفربول الإنجليزي',
+      'من أسرع لاعبي كرة القدم في العالم',
+    ]
+  },
+  {
+    name: 'نيلسون مانديلا',
+    emoji: '✊',
+    clues: [
+      'زعيم وسياسي أفريقي شهير',
+      'ناضل ضد العنصرية طويلاً',
+      'قضى 27 عاماً في السجن',
+      'فاز بجائزة نوبل للسلام 1993م',
+      'أول رئيس أسود لجنوب أفريقيا',
+    ]
+  },
+];
+
+const SHUFFLED = [...CHARACTERS].sort(() => Math.random() - .5);
+const PTS = [500, 450, 400, 350, 300, 250];
+
+let charIndex = 0;
+let totalScore = 0;
+let cluesShown = 0;
+let gameAnswered = false;
+
+window.onload = () => {
+  spawnParticles();
+  document.getElementById('charTotal').textContent = SHUFFLED.length;
+  loadCharacter(0);
+};
+
+function loadCharacter(idx) {
+  if (idx >= SHUFFLED.length) return showEndScreen();
+  gameAnswered = false;
+  cluesShown = 0;
+  const ch = SHUFFLED[idx];
+  document.getElementById('charIdx').textContent = idx + 1;
+  document.getElementById('charAvatar').textContent = ch.emoji;
+  document.getElementById('ptsDisplay').textContent = PTS[0];
+  document.getElementById('ptsAvail').textContent = PTS[0];
+  document.getElementById('guessInput').value = '';
+  document.getElementById('guessInput').disabled = false;
+  document.getElementById('nextClueBtn').disabled = false;
+  const rev = document.getElementById('answerReveal');
+  rev.className = 'hidden';
+  rev.innerHTML = '';
+  const progress = ((idx) / SHUFFLED.length) * 100;
+  document.getElementById('progressBar').style.width = progress + '%';
+  buildClueList();
+}
+
+function buildClueList() {
+  const ch = SHUFFLED[charIndex];
+  const list = document.getElementById('cluesList');
+  list.innerHTML = ch.clues.map((c, i) => `
+    <li class="clue-item" ${i > 0 ? 'style="opacity:.35"' : ''} id="clue-${i}">
+      ${i === 0 ? `<div class="clue-num">${i+1}</div>` : `<div class="clue-lock">🔒</div>`}
+      <span ${i > 0 ? 'class="clue-text-dim"' : ''}>${i === 0 ? c : '???'}</span>
+    </li>
+  `).join('');
+  sfx.reveal();
+}
+
+function showNextClue() {
+  if (gameAnswered) return;
+  const ch = SHUFFLED[charIndex];
+  if (cluesShown >= ch.clues.length - 1) {
+    document.getElementById('nextClueBtn').disabled = true;
+    return;
+  }
+  cluesShown++;
+  const item = document.getElementById(`clue-${cluesShown}`);
+  item.style.opacity = '1';
+  item.innerHTML = `<div class="clue-num">${cluesShown+1}</div><span>${ch.clues[cluesShown]}</span>`;
+  item.style.animation = 'clueSlide .4s cubic-bezier(.34,1.56,.64,1)';
+  const pts = PTS[Math.min(cluesShown, PTS.length - 1)];
+  document.getElementById('ptsDisplay').textContent = pts;
+  document.getElementById('ptsAvail').textContent = pts;
+  sfx.reveal();
+  if (cluesShown >= ch.clues.length - 1) document.getElementById('nextClueBtn').disabled = true;
+}
+
+function checkGuess() {
+  if (gameAnswered) return;
+  const val = document.getElementById('guessInput').value.trim();
+  if (!val) return showToast('اكتب تخمينك أولاً', 'error');
+  const ch = SHUFFLED[charIndex];
+  const correct = ch.name.toLowerCase().includes(val.toLowerCase()) || val.toLowerCase().includes(ch.name.toLowerCase().split(' ')[0]);
+  if (correct) {
+    gameAnswered = true;
+    const pts = PTS[Math.min(cluesShown, PTS.length - 1)];
+    totalScore += pts;
+    document.getElementById('totalScore').textContent = totalScore;
+    document.getElementById('guessInput').disabled = true;
+    document.getElementById('nextClueBtn').disabled = true;
+    showAnswerReveal(true, ch, pts);
+    revealAllClues(ch);
+    sfx.correct();
+    showToast(`🎉 صحيح! +${pts} نقطة`, 'success');
+    setTimeout(() => { charIndex++; loadCharacter(charIndex); }, 3000);
+  } else {
+    sfx.wrong();
+    showToast('❌ خطأ! حاول مرة أخرى أو اطلب تلميحاً', 'error');
+    document.getElementById('guessInput').value = '';
+  }
+}
+
+function skipCharacter() {
+  if (gameAnswered) return;
+  const ch = SHUFFLED[charIndex];
+  revealAllClues(ch);
+  showAnswerReveal(false, ch, 0);
+  sfx.gameOver();
+  document.getElementById('guessInput').disabled = true;
+  document.getElementById('nextClueBtn').disabled = true;
+  gameAnswered = true;
+  setTimeout(() => { charIndex++; loadCharacter(charIndex); }, 2500);
+}
+
+function revealAllClues(ch) {
+  ch.clues.forEach((c, i) => {
+    const item = document.getElementById(`clue-${i}`);
+    if (item) {
+      item.style.opacity = '1';
+      item.innerHTML = `<div class="clue-num">${i+1}</div><span>${c}</span>`;
+    }
+  });
+}
+
+function showAnswerReveal(correct, ch, pts) {
+  const rev = document.getElementById('answerReveal');
+  rev.className = 'answer-reveal';
+  rev.innerHTML = `
+    <div style="font-size:2rem;margin-bottom:.3rem">${ch.emoji}</div>
+    <div class="answer-name">${ch.name}</div>
+    <div style="color:var(--dim);font-size:.9rem;margin-top:.3rem">${correct ? `✅ أحسنت! +${pts} نقطة` : '⏩ تم التخطي'}</div>
+  `;
+}
+
+function showEndScreen() {
+  document.getElementById('charCard').classList.add('hidden');
+  document.querySelector('.progress-row').classList.add('hidden');
+  document.getElementById('endScreen').classList.remove('hidden');
+  document.getElementById('finalScore').textContent = `${totalScore} نقطة`;
+  document.getElementById('progressBar').style.width = '100%';
+  sfx.win();
+}
+
+function restartGame() {
+  SHUFFLED.sort(() => Math.random() - .5);
+  charIndex = 0;
+  totalScore = 0;
+  document.getElementById('totalScore').textContent = 0;
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('charCard').classList.remove('hidden');
+  document.querySelector('.progress-row').classList.remove('hidden');
+  loadCharacter(0);
+  sfx.start();
+}
+
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function spawnParticles() {
+  const c = document.getElementById('particles');
+  const cols = ['#f59e0b','#ef4444','#a855f7','#ec4899','#3b82f6'];
+  for (let i = 0; i < 25; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const s = Math.random() * 7 + 3;
+    p.style.cssText = `width:${s}px;height:${s}px;background:${cols[i%cols.length]};left:${Math.random()*100}%;animation-duration:${Math.random()*18+10}s;animation-delay:${Math.random()*12}s;opacity:${Math.random()*.4+.1}`;
+    c.appendChild(p);
+  }
+}
+</script>
+</body>
+</html>

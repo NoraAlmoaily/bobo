@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فاميلي فيود | نفيخه</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── Question Board ── */
+    .question-board {
+      background: linear-gradient(135deg, #1a0f3e, #0f1a3e);
+      border: 2px solid rgba(59,130,246,.4);
+      border-radius: 20px;
+      padding: 1.5rem;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(59,130,246,.2);
+    }
+    .q-label { font-size: .85rem; color: #93c5fd; letter-spacing: 2px; font-weight: 700; margin-bottom: .5rem; }
+    .q-text  { font-size: clamp(1.1rem, 3vw, 1.4rem); font-weight: 800; color: #e0f2fe; line-height: 1.4; }
+    .q-num   {
+      display: inline-block;
+      background: rgba(59,130,246,.25);
+      border: 1px solid rgba(59,130,246,.5);
+      border-radius: 8px;
+      padding: .2rem .8rem;
+      font-size: .8rem;
+      color: #93c5fd;
+      margin-bottom: .6rem;
+    }
+
+    /* ── Answer slots ── */
+    .answers-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .7rem;
+      margin: 1.2rem 0;
+    }
+    .answer-slot {
+      background: linear-gradient(135deg, #1e1060, #101e60);
+      border: 2px solid rgba(59,130,246,.25);
+      border-radius: 14px;
+      padding: .9rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      cursor: pointer;
+      transition: all .3s;
+      position: relative;
+      overflow: hidden;
+      min-height: 58px;
+    }
+    .answer-slot.revealed {
+      background: linear-gradient(135deg, #0f3e1a, #102e0f);
+      border-color: rgba(16,185,129,.5);
+      box-shadow: 0 0 18px rgba(16,185,129,.2);
+    }
+    .answer-slot.revealed:hover { transform: none; cursor: default; }
+    .answer-slot:not(.revealed):hover {
+      border-color: rgba(59,130,246,.55);
+      background: linear-gradient(135deg, #251575, #15257a);
+    }
+    .slot-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(59,130,246,.3);
+      border: 1px solid rgba(59,130,246,.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .8rem;
+      font-weight: 900;
+      color: #93c5fd;
+      flex-shrink: 0;
+    }
+    .answer-slot.revealed .slot-num {
+      background: rgba(16,185,129,.3);
+      border-color: rgba(16,185,129,.5);
+      color: #34d399;
+    }
+    .slot-text {
+      font-size: .95rem;
+      font-weight: 700;
+      flex: 1;
+    }
+    .slot-hidden { color: rgba(255,255,255,.2); font-style: italic; }
+    .slot-pts {
+      font-size: .85rem;
+      font-weight: 900;
+      color: var(--accent);
+      background: rgba(245,158,11,.15);
+      border-radius: 6px;
+      padding: .1rem .5rem;
+    }
+    .answer-slot .reveal-anim {
+      animation: revealFlip .5s ease;
+    }
+    @keyframes revealFlip {
+      0%   { transform: rotateY(90deg); opacity: 0; }
+      100% { transform: rotateY(0deg);  opacity: 1; }
+    }
+
+    /* ── Teams ── */
+    .teams-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .8rem;
+    }
+    .team-card {
+      border-radius: 16px;
+      padding: 1rem 1.2rem;
+      text-align: center;
+      border: 2px solid transparent;
+      transition: all .3s;
+    }
+    .team-card.team-a { background: rgba(168,85,247,.12); border-color: rgba(168,85,247,.3); }
+    .team-card.team-b { background: rgba(59,130,246,.12);  border-color: rgba(59,130,246,.3);  }
+    .team-card.active  { box-shadow: 0 0 25px rgba(168,85,247,.35); }
+    .team-card.team-b.active { box-shadow: 0 0 25px rgba(59,130,246,.35); }
+    .team-name  { font-size: 1rem; font-weight: 800; margin-bottom: .2rem; }
+    .team-score { font-size: 2.5rem; font-weight: 900; }
+    .team-a .team-score { color: #c084fc; }
+    .team-b .team-score { color: #93c5fd; }
+
+    /* ── Strikes ── */
+    .strikes-row {
+      display: flex;
+      justify-content: center;
+      gap: .6rem;
+      margin: .5rem 0;
+    }
+    .strike-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(239,68,68,.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      transition: all .3s;
+    }
+    .strike-dot.hit {
+      background: rgba(239,68,68,.3);
+      border-color: var(--red);
+      animation: strikePop .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes strikePop { from { transform: scale(.5); } to { transform: scale(1); } }
+
+    /* ── Controls ── */
+    .ctrl-row {
+      display: flex;
+      gap: .7rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* ── Round score ── */
+    .round-pts {
+      text-align: center;
+      font-size: .9rem;
+      color: var(--dim);
+    }
+    .round-pts span { color: var(--accent); font-size: 1.3rem; font-weight: 900; }
+
+    /* ── Who playing ── */
+    .turn-banner {
+      background: linear-gradient(135deg, rgba(168,85,247,.15), rgba(236,72,153,.15));
+      border: 1px solid rgba(168,85,247,.3);
+      border-radius: 12px;
+      padding: .6rem 1.2rem;
+      text-align: center;
+      font-size: .95rem;
+      color: #c084fc;
+      font-weight: 700;
+    }
+
+    /* Setup screen */
+    .setup-names { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.2rem; }
+    .setup-names label { font-size: .85rem; color: var(--dim); display: block; margin-bottom: .3rem; }
+  </style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="particles" id="particles"></div>
+<div class="toast" id="toast"></div>
+
+<div class="game-page">
+  <div class="game-header">
+    <a href="index.html" class="back-btn" onclick="sfx.click()">← الرئيسية</a>
+    <div class="game-title">👨‍👩‍👧‍👦 فاميلي فيود</div>
+    <div style="width:110px"></div>
+  </div>
+
+  <!-- Setup -->
+  <div id="setupScreen" class="panel" style="max-width:480px;margin:0 auto">
+    <h2 style="text-align:center;font-size:1.4rem;font-weight:800;margin-bottom:1.2rem">👥 أدخل أسماء الفريقين</h2>
+    <div class="setup-names">
+      <div>
+        <label>الفريق الأول 🟣</label>
+        <input class="input" id="teamAName" placeholder="مثل: العائلة" value="الفريق الأول">
+      </div>
+      <div>
+        <label>الفريق الثاني 🔵</label>
+        <input class="input" id="teamBName" placeholder="مثل: الأصحاب" value="الفريق الثاني">
+      </div>
+    </div>
+    <button class="btn btn-primary w-full" onclick="startGame()">ابدأ اللعبة 🚀</button>
+  </div>
+
+  <!-- Game -->
+  <div id="gameScreen" class="hidden" style="display:none; flex-direction:column; gap:1rem">
+
+    <!-- Teams -->
+    <div class="teams-row">
+      <div class="team-card team-a" id="teamACard">
+        <div class="team-name" id="teamALabel">الفريق الأول</div>
+        <div class="team-score" id="teamAScore">0</div>
+      </div>
+      <div class="team-card team-b" id="teamBCard">
+        <div class="team-name" id="teamBLabel">الفريق الثاني</div>
+        <div class="team-score" id="teamBScore">0</div>
+      </div>
+    </div>
+
+    <!-- Turn banner -->
+    <div class="turn-banner" id="turnBanner">دور الفريق الأول</div>
+
+    <!-- Question -->
+    <div class="question-board">
+      <div class="q-num">سؤال <span id="qNum">1</span> / <span id="qTotal">10</span></div>
+      <div class="q-label">📋 السؤال</div>
+      <div class="q-text" id="qText">جارٍ التحميل...</div>
+    </div>
+
+    <!-- Strikes -->
+    <div>
+      <div style="text-align:center;font-size:.85rem;color:var(--dim);margin-bottom:.4rem">الأخطاء</div>
+      <div class="strikes-row">
+        <div class="strike-dot" id="s0">✕</div>
+        <div class="strike-dot" id="s1">✕</div>
+        <div class="strike-dot" id="s2">✕</div>
+      </div>
+    </div>
+
+    <!-- Round points -->
+    <div class="round-pts">نقاط هذا السؤال المكشوفة: <span id="roundPts">0</span></div>
+
+    <!-- Answers grid -->
+    <div class="answers-grid" id="answersGrid"></div>
+
+    <!-- Controls -->
+    <div class="ctrl-row">
+      <button class="btn btn-success" onclick="revealNext()" id="revealBtn">🔓 كشف إجابة</button>
+      <button class="btn btn-danger"  onclick="addStrike()">✕ خطأ</button>
+      <button class="btn btn-primary" onclick="givePoints()" id="giveBtn" disabled>✅ أعطِ النقاط للفريق</button>
+    </div>
+    <div class="ctrl-row">
+      <button class="btn btn-ghost"   onclick="nextQuestion()">⏭ السؤال التالي</button>
+      <button class="btn btn-ghost"   onclick="switchTurn()">🔄 غيّر الدور</button>
+    </div>
+  </div>
+
+  <!-- End Screen -->
+  <div id="endScreen" class="panel hidden" style="max-width:480px;margin:3rem auto;text-align:center">
+    <div style="font-size:3.5rem">🏆</div>
+    <h2 style="font-size:1.8rem;font-weight:900;margin:.5rem 0" id="winnerBanner">الفائز!</h2>
+    <p style="color:var(--dim);margin-bottom:1.5rem">انتهت جميع الأسئلة</p>
+    <div class="teams-row" style="margin-bottom:1.5rem" id="finalTeams"></div>
+    <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="restartGame()">العب مجدداً 🔄</button>
+      <a href="index.html" class="btn btn-ghost">الرئيسية 🏠</a>
+    </div>
+  </div>
+</div>
+
+<script src="sounds.js"></script>
+<script>
+const QUESTIONS = [
+  {
+    q: 'اذكر شيئاً تجده في المطبخ',
+    answers: [
+      { text: 'ثلاجة', pts: 90 },
+      { text: 'موقد / غاز', pts: 80 },
+      { text: 'طاولة', pts: 65 },
+      { text: 'فرن', pts: 55 },
+      { text: 'خلاط', pts: 40 },
+      { text: 'أواني طبخ', pts: 35 },
+    ]
+  },
+  {
+    q: 'اذكر رياضة شعبية في السعودية',
+    answers: [
+      { text: 'كرة القدم', pts: 95 },
+      { text: 'كرة السلة', pts: 60 },
+      { text: 'السباحة', pts: 45 },
+      { text: 'التنس', pts: 35 },
+      { text: 'الجري', pts: 30 },
+      { text: 'البولينج', pts: 15 },
+    ]
+  },
+  {
+    q: 'اذكر مكاناً تذهب إليه في عطلة نهاية الأسبوع',
+    answers: [
+      { text: 'المطعم', pts: 88 },
+      { text: 'المول', pts: 82 },
+      { text: 'الحديقة', pts: 65 },
+      { text: 'الشاطئ', pts: 58 },
+      { text: 'السينما', pts: 45 },
+      { text: 'عند الأهل', pts: 40 },
+    ]
+  },
+  {
+    q: 'اذكر شيئاً يحتاجه الطالب في المدرسة',
+    answers: [
+      { text: 'قلم', pts: 95 },
+      { text: 'كتاب', pts: 90 },
+      { text: 'حقيبة', pts: 85 },
+      { text: 'دفتر', pts: 80 },
+      { text: 'ممحاة', pts: 55 },
+      { text: 'مسطرة', pts: 40 },
+    ]
+  },
+  {
+    q: 'اذكر طعاماً سعودياً مشهوراً',
+    answers: [
+      { text: 'كبسة', pts: 95 },
+      { text: 'مندي', pts: 85 },
+      { text: 'جريش', pts: 70 },
+      { text: 'هريس', pts: 60 },
+      { text: 'سليق', pts: 55 },
+      { text: 'مطبق', pts: 45 },
+    ]
+  },
+  {
+    q: 'اذكر شيئاً تجده في غرفة النوم',
+    answers: [
+      { text: 'سرير', pts: 98 },
+      { text: 'وسادة', pts: 88 },
+      { text: 'خزانة', pts: 75 },
+      { text: 'مكيف', pts: 65 },
+      { text: 'مرآة', pts: 50 },
+      { text: 'مصباح', pts: 40 },
+    ]
+  },
+  {
+    q: 'اذكر شيئاً يحبه الأطفال',
+    answers: [
+      { text: 'الألعاب', pts: 92 },
+      { text: 'الحلوى', pts: 88 },
+      { text: 'الكرتون', pts: 80 },
+      { text: 'الآيس كريم', pts: 75 },
+      { text: 'الأفلام', pts: 60 },
+      { text: 'المسابح', pts: 45 },
+    ]
+  },
+  {
+    q: 'اذكر تطبيقاً على الجوال يستخدمه الناس يومياً',
+    answers: [
+      { text: 'واتساب', pts: 95 },
+      { text: 'يوتيوب', pts: 88 },
+      { text: 'إنستغرام', pts: 82 },
+      { text: 'سناب شات', pts: 75 },
+      { text: 'تيك توك', pts: 65 },
+      { text: 'تويتر / X', pts: 50 },
+    ]
+  },
+  {
+    q: 'اذكر شيئاً تفعله في رمضان',
+    answers: [
+      { text: 'الصيام', pts: 98 },
+      { text: 'الصلاة والقيام', pts: 90 },
+      { text: 'قراءة القرآن', pts: 85 },
+      { text: 'السهر مع الأهل', pts: 75 },
+      { text: 'الفوانيس والزينة', pts: 55 },
+      { text: 'الإفطار الجماعي', pts: 45 },
+    ]
+  },
+  {
+    q: 'اذكر حيواناً تحبه الأطفال',
+    answers: [
+      { text: 'قطة', pts: 90 },
+      { text: 'كلب', pts: 85 },
+      { text: 'أرنب', pts: 75 },
+      { text: 'سمكة', pts: 60 },
+      { text: 'دولفين', pts: 50 },
+      { text: 'ببغاء', pts: 40 },
+    ]
+  },
+];
+
+let teamAName = 'الفريق الأول';
+let teamBName = 'الفريق الثاني';
+let teamAScore = 0;
+let teamBScore = 0;
+let currentTeam = 'A';
+let qIndex = 0;
+let strikes = 0;
+let roundRevealed = [];
+let roundPts = 0;
+
+window.onload = () => {
+  spawnParticles();
+  document.getElementById('qTotal').textContent = QUESTIONS.length;
+};
+
+function startGame() {
+  teamAName = document.getElementById('teamAName').value.trim() || 'الفريق الأول';
+  teamBName = document.getElementById('teamBName').value.trim() || 'الفريق الثاني';
+  teamAScore = 0; teamBScore = 0; qIndex = 0; currentTeam = 'A';
+  document.getElementById('setupScreen').classList.add('hidden');
+  const gs = document.getElementById('gameScreen');
+  gs.classList.remove('hidden');
+  gs.style.display = 'flex';
+  document.getElementById('teamALabel').textContent = teamAName;
+  document.getElementById('teamBLabel').textContent = teamBName;
+  loadQuestion(0);
+  sfx.start();
+}
+
+function loadQuestion(idx) {
+  if (idx >= QUESTIONS.length) return showEndScreen();
+  strikes = 0;
+  roundRevealed = [];
+  roundPts = 0;
+  document.getElementById('roundPts').textContent = 0;
+  document.getElementById('qNum').textContent = idx + 1;
+  document.getElementById('qText').textContent = QUESTIONS[idx].q;
+  document.getElementById('revealBtn').disabled = false;
+  document.getElementById('giveBtn').disabled = true;
+  updateStrikes();
+  buildAnswerGrid(idx);
+  updateTeamHighlight();
+  updateTurnBanner();
+  sfx.reveal();
+}
+
+function buildAnswerGrid(idx) {
+  const q = QUESTIONS[idx];
+  document.getElementById('answersGrid').innerHTML = q.answers.map((a, i) => `
+    <div class="answer-slot" id="slot-${i}">
+      <div class="slot-num">${i + 1}</div>
+      <span class="slot-text slot-hidden">- - - - -</span>
+      <span class="slot-pts" style="visibility:hidden">0</span>
+    </div>
+  `).join('');
+}
+
+function revealNext() {
+  const q = QUESTIONS[qIndex];
+  const nextIdx = roundRevealed.length;
+  if (nextIdx >= q.answers.length) {
+    document.getElementById('revealBtn').disabled = true;
+    return;
+  }
+  const ans = q.answers[nextIdx];
+  roundRevealed.push(nextIdx);
+  roundPts += ans.pts;
+  document.getElementById('roundPts').textContent = roundPts;
+  const slot = document.getElementById(`slot-${nextIdx}`);
+  slot.classList.add('revealed');
+  slot.innerHTML = `
+    <div class="slot-num reveal-anim">${nextIdx + 1}</div>
+    <span class="slot-text reveal-anim">${ans.text}</span>
+    <span class="slot-pts reveal-anim">${ans.pts}</span>
+  `;
+  sfx.reveal();
+  if (roundRevealed.length >= q.answers.length) {
+    document.getElementById('revealBtn').disabled = true;
+  }
+  document.getElementById('giveBtn').disabled = (roundPts === 0);
+}
+
+function addStrike() {
+  if (strikes >= 3) return;
+  strikes++;
+  updateStrikes();
+  sfx.wrong();
+  showToast(`✕ خطأ رقم ${strikes}`, 'error');
+  if (strikes >= 3) {
+    showToast('⚠️ ثلاثة أخطاء! الدور يتحول للفريق الآخر', 'error');
+    setTimeout(() => switchTurn(), 1200);
+  }
+}
+
+function updateStrikes() {
+  for (let i = 0; i < 3; i++) {
+    document.getElementById(`s${i}`).classList.toggle('hit', i < strikes);
+  }
+}
+
+function givePoints() {
+  if (roundPts === 0) return;
+  if (currentTeam === 'A') {
+    teamAScore += roundPts;
+    document.getElementById('teamAScore').textContent = teamAScore;
+    showToast(`🎉 ${teamAName} حصل على ${roundPts} نقطة!`, 'success');
+  } else {
+    teamBScore += roundPts;
+    document.getElementById('teamBScore').textContent = teamBScore;
+    showToast(`🎉 ${teamBName} حصل على ${roundPts} نقطة!`, 'success');
+  }
+  roundPts = 0;
+  document.getElementById('roundPts').textContent = 0;
+  document.getElementById('giveBtn').disabled = true;
+  sfx.correct();
+}
+
+function switchTurn() {
+  currentTeam = currentTeam === 'A' ? 'B' : 'A';
+  updateTeamHighlight();
+  updateTurnBanner();
+  strikes = 0;
+  updateStrikes();
+  sfx.click();
+}
+
+function updateTeamHighlight() {
+  document.getElementById('teamACard').classList.toggle('active', currentTeam === 'A');
+  document.getElementById('teamBCard').classList.toggle('active', currentTeam === 'B');
+}
+
+function updateTurnBanner() {
+  const name = currentTeam === 'A' ? teamAName : teamBName;
+  document.getElementById('turnBanner').textContent = `🎯 دور ${name}`;
+}
+
+function nextQuestion() {
+  qIndex++;
+  if (qIndex >= QUESTIONS.length) return showEndScreen();
+  loadQuestion(qIndex);
+}
+
+function showEndScreen() {
+  document.getElementById('gameScreen').style.display = 'none';
+  document.getElementById('endScreen').classList.remove('hidden');
+  const aWins = teamAScore > teamBScore;
+  const tie   = teamAScore === teamBScore;
+  document.getElementById('winnerBanner').textContent =
+    tie ? '🤝 تعادل!' : `🏆 الفائز: ${aWins ? teamAName : teamBName}`;
+  document.getElementById('finalTeams').innerHTML = `
+    <div class="team-card team-a ${aWins || tie ? 'active' : ''}">
+      <div class="team-name">${teamAName}</div>
+      <div class="team-score">${teamAScore}</div>
+    </div>
+    <div class="team-card team-b ${!aWins || tie ? 'active' : ''}">
+      <div class="team-name">${teamBName}</div>
+      <div class="team-score">${teamBScore}</div>
+    </div>
+  `;
+  sfx.win();
+}
+
+function restartGame() {
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('setupScreen').classList.remove('hidden');
+  sfx.click();
+}
+
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function spawnParticles() {
+  const c = document.getElementById('particles');
+  const cols = ['#10b981','#3b82f6','#a855f7','#f59e0b','#ec4899'];
+  for (let i = 0; i < 25; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const s = Math.random() * 7 + 3;
+    p.style.cssText = `width:${s}px;height:${s}px;background:${cols[i%cols.length]};left:${Math.random()*100}%;animation-duration:${Math.random()*18+10}s;animation-delay:${Math.random()*12}s;opacity:${Math.random()*.4+.1}`;
+    c.appendChild(p);
+  }
+}
+</script>
+</body>
+</html>

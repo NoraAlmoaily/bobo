@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نفيخه | العاب تفاعلية جماعية</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .header { text-align: center; padding: 3.5rem 1rem 1rem; }
+    .header .tagline { font-size: 1.15rem; color: var(--dim); margin-top: .6rem; }
+    .header .badge {
+      display: inline-block;
+      background: rgba(168,85,247,.2);
+      border: 1px solid rgba(168,85,247,.4);
+      border-radius: 50px;
+      padding: .3rem 1rem;
+      font-size: .85rem;
+      color: #c084fc;
+      margin-top: .8rem;
+    }
+
+    /* ── Custom card accents ── */
+    .card-hrof      { --gc-accent: linear-gradient(90deg, #a855f7, #ec4899); }
+    .card-thdi      { --gc-accent: linear-gradient(90deg, #3b82f6, #06b6d4); }
+    .card-character { --gc-accent: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .card-feud      { --gc-accent: linear-gradient(90deg, #10b981, #3b82f6); }
+
+    /* ── Stagger animation ── */
+    .game-card { opacity: 0; animation: cardEnter .5s ease forwards; }
+    .game-card:nth-child(1) { animation-delay: .1s; }
+    .game-card:nth-child(2) { animation-delay: .22s; }
+    .game-card:nth-child(3) { animation-delay: .34s; }
+    .game-card:nth-child(4) { animation-delay: .46s; }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+      margin: 0 auto 2rem;
+      padding: 1rem 1.5rem;
+      max-width: 700px;
+    }
+    .stat { text-align: center; }
+    .stat .num {
+      font-size: 2rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat .lbl { font-size: .8rem; color: var(--dim); }
+
+    /* ── How to play ── */
+    .how-section {
+      max-width: 900px;
+      margin: 0 auto 3rem;
+      padding: 0 1.5rem;
+    }
+    .how-section h2 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 1.2rem;
+      color: var(--dim);
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.2rem;
+      text-align: center;
+    }
+    .step .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1rem;
+      margin: 0 auto .7rem;
+    }
+    .step p { font-size: .9rem; color: var(--dim); line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+<div class="particles" id="particles"></div>
+<div class="toast" id="toast"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo-text">نفيخه 🎮</div>
+  <p class="tagline">العاب تفاعلية جماعية ممتعة لك ولأصحابك!</p>
+  <span class="badge">✨ 4 ألعاب مميزة</span>
+</header>
+
+<!-- Stats bar -->
+<div class="stats-bar">
+  <div class="stat"><div class="num">4</div><div class="lbl">ألعاب متاحة</div></div>
+  <div class="stat"><div class="num">+10K</div><div class="lbl">سؤال وفئة</div></div>
+  <div class="stat"><div class="num">∞</div><div class="lbl">جولات لا تنتهي</div></div>
+  <div class="stat"><div class="num">🔥</div><div class="lbl">بدون تحميل</div></div>
+</div>
+
+<!-- Game Cards -->
+<main class="games-grid">
+
+  <!-- لعبة حروف -->
+  <a href="hrof.html" class="game-card card-hrof" onclick="sfx.click()">
+    <div class="gc-icon">🔤</div>
+    <h2>لعبة حروف</h2>
+    <p>اختر حرفاً وأجب على السؤال قبل انتهاء الوقت! أكثر من 10,000 سؤال متنوع في مختلف المجالات.</p>
+    <button class="play-btn" onclick="event.preventDefault(); window.location='hrof.html'; sfx.click()">العب الآن ←</button>
+  </a>
+
+  <!-- تحدي الصور -->
+  <a href="thdi.html" class="game-card card-thdi" onclick="sfx.click()">
+    <div class="gc-icon">🖼️</div>
+    <h2>تحدي الصور</h2>
+    <p>خمّن الصورة الغامضة وهي تتكشف شيئاً فشيئاً! كلما كان تخمينك أسرع، زادت نقاطك.</p>
+    <button class="play-btn" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)" onclick="event.preventDefault(); window.location='thdi.html'; sfx.click()">العب الآن ←</button>
+  </a>
+
+  <!-- خمن الشخصية -->
+  <a href="character.html" class="game-card card-character" onclick="sfx.click()">
+    <div class="gc-icon">🕵️</div>
+    <h2>خمن الشخصية</h2>
+    <p>تلميحات تنكشف واحداً تلو الآخر، خمّن الشخصية قبل نفاد التلميحات وانتزع أعلى نقطة!</p>
+    <button class="play-btn" style="background:linear-gradient(135deg,#f59e0b,#ef4444)" onclick="event.preventDefault(); window.location='character.html'; sfx.click()">العب الآن ←</button>
+  </a>
+
+  <!-- فاميلي فيود -->
+  <a href="family_feud.html" class="game-card card-feud" onclick="sfx.click()">
+    <div class="gc-icon">👨‍👩‍👧‍👦</div>
+    <h2>فاميلي فيود</h2>
+    <p>فريقان، سؤال واحد، ومئة إجابة! خمّن الإجابات الأكثر شيوعاً وتغلّب على الفريق المنافس.</p>
+    <button class="play-btn" style="background:linear-gradient(135deg,#10b981,#3b82f6)" onclick="event.preventDefault(); window.location='family_feud.html'; sfx.click()">العب الآن ←</button>
+  </a>
+
+</main>
+
+<!-- How to play -->
+<section class="how-section">
+  <h2>كيف تلعب؟</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <p>اختر اللعبة التي تريدها من القائمة أعلاه</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <p>أدخل أسماء اللاعبين أو شارك الشاشة مع أصحابك</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <p>تنافسوا وأجيبوا على الأسئلة قبل انتهاء الوقت</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <p>احتفل بالفائز! ثم ابدأ جولة جديدة 🎉</p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  صُنع بـ ❤️ — نفيخه &copy; 2024
+</footer>
+
+<script src="sounds.js"></script>
+<script>
+  // Generate particles
+  const container = document.getElementById('particles');
+  const colors = ['#a855f7','#ec4899','#3b82f6','#f59e0b','#10b981','#06b6d4'];
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 8 + 3;
+    p.style.cssText = `
+      width: ${size}px; height: ${size}px;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      left: ${Math.random() * 100}%;
+      animation-duration: ${Math.random() * 20 + 12}s;
+      animation-delay: ${Math.random() * 15}s;
+      opacity: ${Math.random() * .5 + .1};
+    `;
+    container.appendChild(p);
+  }
+</script>
+</body>
+</html>
