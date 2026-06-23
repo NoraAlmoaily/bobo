@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from templates.content_bank import DAILY_CONTENT_BANK
 from templates.carousel_templates import POSTPARTUM_BELLY_CAROUSEL
+from scripts.send_email import send_content_for_approval
 
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "daily")
@@ -211,6 +212,14 @@ def main():
     print(f"\n✅ تم الحفظ:")
     print(f"   📄 نص: {txt_path}")
     print(f"   📊 JSON: {json_path}")
+
+    print(f"\n{'─' * 60}")
+    print("📧 جاري إرسال المحتوى للمراجعة عبر الإيميل...")
+    sent = send_content_for_approval(content, date_str, txt_attachment_path=txt_path)
+    if sent:
+        print("⏳ في انتظار موافقتك — ردّي على الإيميل بـ 'موافقة' قبل النشر")
+    else:
+        print("⚠️  لم يُرسل الإيميل — تأكدي من إعداد متغيرات البيئة (انظري SETUP.md)")
 
 
 if __name__ == "__main__":
